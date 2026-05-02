@@ -1,0 +1,150 @@
+// VOSEM (V8) database schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  tgUserId   BigInt     @unique
+  tgUsername String?
+  firstName  String?
+  lastName   String?
+  phone      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  orders     Order[]
+  favorites  Favorite[]
+}
+
+enum ItemStatus {
+  AVAILABLE
+  SOLD_OUT
+  HIDDEN
+}
+
+model Item {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  name         String
+  brand        String
+  description  String?
+  conditionTag String      @default("new")
+  measurements String?
+  priceKzt     Int
+  etaText      String      @default("2-3 недели")
+  status       ItemStatus  @default(AVAILABLE)
+  sourceUrl    String?
+  tags         String[]    @default([])
+  categories   Category[]  @relation("ItemCategories")
+  sizes        ItemSize[]
+  photos       ItemPhoto[]
+  orderItems   OrderItem[]
+  favorites    Favorite[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Category {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+  order Int    @default(0)
+  items Item[] @relation("ItemCategories")
+}
+
+model ItemSize {
+  id        String  @id @default(cuid())
+  itemId    String
+  label     String
+  available Boolean @default(true)
+  order     Int     @default(0)
+  item      Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, label])
+}
+
+model ItemPhoto {
+  id     String @id @default(cuid())
+  itemId String
+  url    String
+  order  Int    @default(0)
+  item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  ORDERED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id           String       @id @default(cuid())
+  shortCode    String       @unique
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  status       OrderStatus  @default(CREATED)
+  buyerName    String
+  buyerPhone   String
+  buyerAddress String
+  buyerComment String?
+  totalKzt     Int
+  items        OrderItem[]
+  events       OrderEvent[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  itemId    String
+  itemName  String
+  sizeLabel String?
+  priceKzt  Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  item      Item    @relation(fields: [itemId], references: [id])
+}
+
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  itemId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+}
+
+model Settings {
+  id           String   @id @default("singleton")
+  fxKztToRub   Float    @default(0.18)
+  fxKztToUsd  Float    @default(0.0021)
+  marqueeText  String   @default("VOSEM // ВОСЕМЬ // SK8 // ARCHIVE // STREETWEAR")
+  contactsText String   @default("Telegram: @vosem_store")
+  termsText    String   @default("Доставка: 2-4 недели. Оплата: Kaspi. Возврат: по договорённости.")
+  updatedAt    DateTime @updatedAt
+}
