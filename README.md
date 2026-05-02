@@ -37,13 +37,24 @@ cd vosem
 npm install
 ```
 
-### 2. Create `.env.local`
+### 2. Start a local Postgres (optional, fastest path)
+
+If you don't have a Postgres lying around, the bundled `docker-compose.yml` spins one up:
+
+```bash
+docker compose up -d
+```
+
+This exposes `postgresql://vosem:vosem@localhost:5432/vosem`.
+
+### 3. Create `.env.local`
 
 Copy `.env.example` to `.env.local` and fill:
 
 ```env
-DATABASE_URL="postgresql://..."          # Postgres (Supabase / Neon / local docker)
-BOT_TOKEN=""                              # from @BotFather
+DATABASE_URL="postgresql://vosem:vosem@localhost:5432/vosem"   # docker compose
+# or your Supabase / Neon URL
+BOT_TOKEN=""                              # from @BotFather (skip if just looking)
 ADMIN_TG_USER_IDS=""                      # comma-separated, e.g. "123456789"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 TG_WEBHOOK_SECRET="any-random-string"

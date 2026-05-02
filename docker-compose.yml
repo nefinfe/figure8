@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vosem-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vosem
+      POSTGRES_PASSWORD: vosem
+      POSTGRES_DB: vosem
+    ports:
+      - "5432:5432"
+    volumes:
+      - vosem-pgdata:/var/lib/postgresql/data
+
+volumes:
+  vosem-pgdata:
